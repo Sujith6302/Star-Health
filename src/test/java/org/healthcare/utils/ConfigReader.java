@@ -4,34 +4,54 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
 
+/**
+ * Reads test settings (URL, login credentials, browser, etc.)
+ * from system properties, environment variables, or config.properties.
+ */
 public class ConfigReader {
 
-    private static final Properties prop = new Properties();
+    private static final Properties PROPERTIES = new Properties();
 
+    // Load config.properties once when the class is first used
     static {
         try (InputStream file = ConfigReader.class
                 .getClassLoader()
                 .getResourceAsStream("config.properties")) {
 
             if (file == null) {
-                throw new RuntimeException("config.properties file not found");
+                throw new RuntimeException("config.properties file not found in resources");
             }
 
-            prop.load(file);
-
+            PROPERTIES.load(file);
         } catch (IOException e) {
-            throw new RuntimeException("Unable to load config file", e);
+            throw new RuntimeException("Unable to load config.properties file", e);
         }
     }
 
+    /**
+     * Looks up a setting in this order:
+     * 1. Maven/Java -D property (e.g. -Dbrowser=firefox)
+     * 2. Environment variable (e.g. HEALTHCARE_PASSWORD)
+     * 3. config.properties file
+     */
     public static String get(String key) {
-        String value = prop.getProperty(key);
-
-        if (value == null) {
-            throw new RuntimeException(key + " missing in config.properties");
+        String systemValue = System.getProperty(key);
+        if (systemValue != null && !systemValue.isBlank()) {
+            return systemValue.trim();
         }
 
-        return value;
+        String envKey = "HEALTHCARE_" + key.toUpperCase();
+        String envValue = System.getenv(envKey);
+        if (envValue != null && !envValue.isBlank()) {
+            return envValue.trim();
+        }
+
+        String fileValue = PROPERTIES.getProperty(key);
+        if (fileValue == null || fileValue.isBlank()) {
+            throw new RuntimeException("Missing '" + key + "' in config.properties");
+        }
+
+        return fileValue.trim();
     }
 
     public static String getUrl() {
@@ -51,6 +71,15 @@ public class ConfigReader {
     }
 
     public static boolean isHeadless() {
-        return Boolean.parseBoolean(get("headless"));
+        String systemValue = System.getProperty("headless");
+        if (systemValue != null && !systemValue.isBlank()) {
+            return Boolean.parseBoolean(systemValue.trim());
+        }
+        String envValue = System.getenv("HEALTHCARE_HEADLESS");
+        if (envValue != null && !envValue.isBlank()) {
+            return Boolean.parseBoolean(envValue.trim());
+        }
+        String fileValue = PROPERTIES.getProperty("headless");
+        return fileValue != null && Boolean.parseBoolean(fileValue.trim());
     }
 }

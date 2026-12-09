@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="Healthcare Test Suite" parallel="false">
+    <test name="Healthcare Tests">
+        <classes>
+            <class name="org.healthcare.tests.LoginTest" />
+            <class name="org.healthcare.tests.DashboardTest" />
+            <class name="org.healthcare.tests.PharmacyCreateTest" />
+            <class name="org.healthcare.tests.PharmacySearchTest" />
+            <class name="org.healthcare.tests.PharmacyViewTest" />
+            <class name="org.healthcare.tests.PharmacyEditTest" />
+            <class name="org.healthcare.tests.PharmacyVerifyDocsTest" />
+            <class name="org.healthcare.tests.PharmacyStatusTest" />
+            <class name="org.healthcare.tests.PharmacyUpdateLoginCredentialsTest" />
+            <class name="org.healthcare.tests.PharmacyDeleteTest" />
+        </classes>
+    </test>
+</suite>

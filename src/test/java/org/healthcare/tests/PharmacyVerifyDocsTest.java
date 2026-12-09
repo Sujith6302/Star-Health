@@ -1,35 +1,27 @@
 package org.healthcare.tests;
 
 import org.healthcare.base.BaseTest;
+import org.healthcare.models.PharmacyData;
 import org.healthcare.pages.LoginPage;
 import org.healthcare.pages.PharmacyPage;
+import org.testng.Assert;
+import org.testng.annotations.Test;
 
 public class PharmacyVerifyDocsTest extends BaseTest {
 
-    public static void main(String[] args) {
+    @Test
+    public void verifyDocuments() {
+        LoginPage login = new LoginPage(page);
+        login.login();
 
-        PharmacyVerifyDocsTest test = new PharmacyVerifyDocsTest();
+        PharmacyData data = PharmacyData.uniqueSample("Verify Docs Pharmacy");
+        PharmacyPage pharmacy = new PharmacyPage(page);
+        pharmacy.createPharmacy(data);
 
-        test.setUp();
+        int approvedCount = pharmacy.verifyDocuments(data.getName());
+        Assert.assertTrue(approvedCount > 0, "Expected at least one document to be approved");
 
-        try {
-
-            LoginPage login = new LoginPage(test.page);
-            login.login();
-
-            System.out.println("✅ Login Successful");
-
-            PharmacyPage pharmacy = new PharmacyPage(test.page);
-
-            pharmacy.verifyDocuments("Test1 Pharmacy");
-
-            System.out.println("✅ Pharmacy Documents Verified Successfully");
-
-            test.page.waitForTimeout(5000);
-
-        } finally {
-
-            test.tearDown();
-        }
+        pharmacy.deletePharmacyIfPresent(data.getName());
+        System.out.println("✅ Pharmacy Documents Verified Successfully (" + approvedCount + " docs)");
     }
 }

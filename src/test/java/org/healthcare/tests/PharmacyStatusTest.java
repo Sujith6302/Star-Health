@@ -1,35 +1,28 @@
 package org.healthcare.tests;
 
 import org.healthcare.base.BaseTest;
+import org.healthcare.models.PharmacyData;
 import org.healthcare.pages.LoginPage;
 import org.healthcare.pages.PharmacyPage;
+import org.testng.Assert;
+import org.testng.annotations.Test;
 
 public class PharmacyStatusTest extends BaseTest {
 
-    public static void main(String[] args) {
-
-        PharmacyStatusTest test = new PharmacyStatusTest();
-
-        // Launch Browser
-        test.setUp();
-
-        // Login
-        LoginPage login = new LoginPage(test.page);
+    @Test
+    public void changePharmacyStatus() {
+        LoginPage login = new LoginPage(page);
         login.login();
 
-        System.out.println("✅ Login Successful");
+        PharmacyData data = PharmacyData.uniqueSample("Status Pharmacy");
+        PharmacyPage pharmacy = new PharmacyPage(page);
+        pharmacy.createPharmacy(data);
+        pharmacy.verifyDocuments(data.getName());
 
-        // Open Pharmacy Page
-        PharmacyPage pharmacy = new PharmacyPage(test.page);
+        boolean deactivated = pharmacy.changePharmacyStatus(data.getName());
+        Assert.assertTrue(deactivated, "Deactivate button should no longer be visible after status change");
 
-        // Change Pharmacy Status
-        pharmacy.changePharmacyStatus("Apollo Pharmacy Updated");
-
+        pharmacy.deletePharmacyIfPresent(data.getName());
         System.out.println("✅ Pharmacy Status Changed Successfully");
-
-        test.page.waitForTimeout(5000);
-
-        // Close Browser
-        test.tearDown();
     }
 }

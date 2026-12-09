@@ -1,30 +1,33 @@
 package org.healthcare.tests;
 
 import org.healthcare.base.BaseTest;
+import org.healthcare.models.PharmacyData;
 import org.healthcare.pages.LoginPage;
 import org.healthcare.pages.PharmacyPage;
+import org.testng.Assert;
+import org.testng.annotations.Test;
 
 public class PharmacyEditTest extends BaseTest {
 
-    public static void main(String[] args) {
-
-        PharmacyEditTest test = new PharmacyEditTest();
-
-        test.setUp();
-
-        LoginPage login = new LoginPage(test.page);
+    @Test
+    public void editPharmacy() {
+        LoginPage login = new LoginPage(page);
         login.login();
 
-        System.out.println("✅ Login Successful");
+        PharmacyData data = PharmacyData.uniqueSample("Edit Pharmacy");
+        String updatedName = data.getName() + " Updated";
 
-        PharmacyPage pharmacy = new PharmacyPage(test.page);
+        PharmacyPage pharmacy = new PharmacyPage(page);
+        pharmacy.createPharmacy(data);
+        pharmacy.editPharmacy(data.getName(), updatedName, "Madurai");
 
-        pharmacy.editPharmacy("Test Pharmacy");
+        pharmacy.searchPharmacy(updatedName);
+        Assert.assertTrue(
+                pharmacy.isPharmacyDisplayed(updatedName),
+                "Edited pharmacy name should appear in search results"
+        );
 
+        pharmacy.deletePharmacyIfPresent(updatedName);
         System.out.println("✅ Pharmacy Edited Successfully");
-
-        test.page.waitForTimeout(5000);
-
-        test.tearDown();
     }
 }

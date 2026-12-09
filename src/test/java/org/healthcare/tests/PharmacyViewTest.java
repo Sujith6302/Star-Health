@@ -1,30 +1,30 @@
 package org.healthcare.tests;
 
 import org.healthcare.base.BaseTest;
+import org.healthcare.models.PharmacyData;
 import org.healthcare.pages.LoginPage;
 import org.healthcare.pages.PharmacyPage;
+import org.testng.Assert;
+import org.testng.annotations.Test;
 
 public class PharmacyViewTest extends BaseTest {
 
-    public static void main(String[] args) {
-
-        PharmacyViewTest test = new PharmacyViewTest();
-
-        test.setUp();
-
-        LoginPage login = new LoginPage(test.page);
+    @Test
+    public void viewPharmacy() {
+        LoginPage login = new LoginPage(page);
         login.login();
 
-        System.out.println("✅ Login Successful");
+        PharmacyData data = PharmacyData.uniqueSample("View Pharmacy");
+        PharmacyPage pharmacy = new PharmacyPage(page);
+        pharmacy.createPharmacy(data);
 
-        PharmacyPage pharmacy = new PharmacyPage(test.page);
+        pharmacy.viewPharmacy(data.getName());
+        Assert.assertTrue(
+                page.getByText(data.getName()).first().isVisible(),
+                "Pharmacy details should be visible on the view page"
+        );
 
-        pharmacy.viewPharmacy("Test Pharmacy");
-
+        pharmacy.deletePharmacyIfPresent(data.getName());
         System.out.println("✅ Pharmacy Viewed Successfully");
-
-        test.page.waitForTimeout(5000);
-
-        test.tearDown();
     }
 }

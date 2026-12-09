@@ -1,41 +1,30 @@
 package org.healthcare.tests;
 
 import org.healthcare.base.BaseTest;
+import org.healthcare.models.PharmacyData;
 import org.healthcare.pages.LoginPage;
 import org.healthcare.pages.PharmacyPage;
+import org.testng.Assert;
+import org.testng.annotations.Test;
 
 public class PharmacySearchTest extends BaseTest {
 
-    public static void main(String[] args) {
-
-        PharmacySearchTest test = new PharmacySearchTest();
-
-        test.setUp();
-
-        LoginPage login = new LoginPage(test.page);
+    @Test
+    public void searchPharmacy() {
+        LoginPage login = new LoginPage(page);
         login.login();
 
-        System.out.println("✅ Login Successful");
+        PharmacyData data = PharmacyData.uniqueSample("Search Pharmacy");
+        PharmacyPage pharmacy = new PharmacyPage(page);
+        pharmacy.createPharmacy(data);
 
-        PharmacyPage pharmacy = new PharmacyPage(test.page);
+        pharmacy.searchPharmacy(data.getName());
+        Assert.assertTrue(
+                pharmacy.isPharmacyDisplayed(data.getName()),
+                "Expected created pharmacy to appear in search results"
+        );
 
-        pharmacy.openPharmacy();
-
-        pharmacy.searchPharmacy("Apollo");
-
-        if (pharmacy.isPharmacyDisplayed("Apollo")) {
-
-            System.out.println("✅ Pharmacy Search Successful");
-
-        } else {
-
-            System.out.println("❌ Pharmacy Search Failed");
-
-        }
-
-        test.page.waitForTimeout(3000);
-
-        test.tearDown();
-
+        pharmacy.deletePharmacyIfPresent(data.getName());
+        System.out.println("✅ Pharmacy Search Successful");
     }
 }

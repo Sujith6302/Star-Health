@@ -1,35 +1,27 @@
 package org.healthcare.tests;
 
 import org.healthcare.base.BaseTest;
+import org.healthcare.models.PharmacyData;
 import org.healthcare.pages.LoginPage;
 import org.healthcare.pages.PharmacyPage;
+import org.testng.Assert;
+import org.testng.annotations.Test;
 
 public class PharmacyUpdateLoginCredentialsTest extends BaseTest {
 
-    public static void main(String[] args) {
-
-        PharmacyUpdateLoginCredentialsTest test = new PharmacyUpdateLoginCredentialsTest();
-
-        // Launch Browser
-        test.setUp();
-
-        // Login
-        LoginPage login = new LoginPage(test.page);
+    @Test
+    public void updateLoginCredentials() {
+        LoginPage login = new LoginPage(page);
         login.login();
 
-        System.out.println("✅ Login Successful");
+        PharmacyData data = PharmacyData.uniqueSample("Credentials Pharmacy");
+        PharmacyPage pharmacy = new PharmacyPage(page);
+        pharmacy.createPharmacy(data);
 
-        // Pharmacy Page
-        PharmacyPage pharmacy = new PharmacyPage(test.page);
+        boolean modalClosed = pharmacy.updateLoginCredentials(data.getName(), "Pharmacy@123");
+        Assert.assertTrue(modalClosed, "Credentials update modal should close after submission");
 
-        // Update Login Credentials
-        pharmacy.updateLoginCredentials("Apollo Pharmacy");
-
+        pharmacy.deletePharmacyIfPresent(data.getName());
         System.out.println("✅ Login Credentials Updated Successfully");
-
-        test.page.waitForTimeout(5000);
-
-        // Close Browser
-        test.tearDown();
     }
 }

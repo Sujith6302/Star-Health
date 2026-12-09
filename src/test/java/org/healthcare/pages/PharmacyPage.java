@@ -1,152 +1,298 @@
 package org.healthcare.pages;
 
+import com.microsoft.playwright.Dialog;
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.TimeoutError;
 import com.microsoft.playwright.options.AriaRole;
-import java.nio.file.Paths;
+import com.microsoft.playwright.options.WaitForSelectorState;
+import org.healthcare.models.PharmacyData;
 
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Objects;
+import java.util.function.Consumer;
+
+/**
+ * Page Object for managing Pharmacies (list, search, create, view, edit, status, credentials, verify docs, delete).
+ */
 public class PharmacyPage {
 
-    private Page page;
+    private final Page page;
+
+    // Common page locators
+    private final Locator pharmaciesNavLink;
+    private final Locator registerPharmacyButton;
+    private final Locator searchInput;
+    private final Locator submitButton;
 
     public PharmacyPage(Page page) {
-        this.page = page;
+        this.page = Objects.requireNonNull(page, "Page must not be null");
+        this.pharmaciesNavLink = page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Pharmacies"));
+        this.registerPharmacyButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Register Pharmacy"));
+        this.searchInput = page.getByPlaceholder("Search by name...");
+        this.submitButton = page.locator("button[type='submit']");
     }
 
-    // Open Pharmacy
+    // Finds the table row for a specific pharmacy name without fragile XPath string concatenation
+    private Locator getPharmacyRow(String pharmacyName) {
+        return page.locator("tr")
+                .filter(new Locator.FilterOptions().setHasText(pharmacyName))
+                .first();
+    }
+
+    // ---------------- Navigation & Search ----------------
+
     public void openPharmacy() {
-        page.getByRole(AriaRole.LINK,
-                new Page.GetByRoleOptions().setName("Pharmacies")).click();
-        page.waitForLoadState();
+        pharmaciesNavLink.click();
+        searchInput.waitFor();
     }
 
-    // Register Pharmacy
-    public void registerPharmacy() {
+    public void openRegisterPharmacyForm() {
         openPharmacy();
-        page.getByRole(AriaRole.BUTTON,
-                new Page.GetByRoleOptions().setName("Register Pharmacy")).click();
-        page.waitForLoadState();
+        registerPharmacyButton.click();
+        page.getByPlaceholder("Apollo Pharmacy").waitFor();
     }
 
-    // Fill Form
-    public void fillForm() {
-        page.getByPlaceholder("Apollo Pharmacy").fill("Test Pharmacy");
-        page.getByPlaceholder("DL-12345").fill("DL123456");
-        page.getByPlaceholder("22AAAAA0000A1Z5").fill("33BBBBB1111B2Z6");
-        page.getByPlaceholder("John Doe").fill("Sujith");
-        page.getByPlaceholder("john@pharmacy.com").fill("apollo13@gmail.com");
-        page.getByPlaceholder("9876543210").fill("9876543210");
-        page.getByPlaceholder("8765432109").fill("9123456789");
-        page.getByPlaceholder("Set custom password").fill("Admin@123");
-        page.locator("//label[contains(text(),'Street')]/following::input[1]").fill("Anna Nagar");
-        page.locator("//label[contains(text(),'City')]/following::input[1]").fill("Chennai");
-        page.locator("//label[contains(text(),'State')]/following::input[1]").fill("Tamil Nadu");
-        page.locator("//label[contains(text(),'Pincode')]/following::input[1]").fill("600001");
-        page.locator("//label[contains(text(),'Latitude')]/following::input[1]").fill("12.9716");
-        page.locator("//label[contains(text(),'Longitude')]/following::input[1]").fill("77.5946");
-        page.locator("//label[contains(text(),'Opening Time')]/following::input[1]").fill("09:00");
-        page.locator("//label[contains(text(),'Closing Time')]/following::input[1]").fill("21:00");
-    }
-
-    // Upload Documents
-    public void uploadDocuments() {
-        page.locator("input[type='file']").nth(0).setInputFiles(Paths.get("src/test/resources/Files/Pharmacy Profile Photo.jpg"));
-        page.locator("input[type='file']").nth(1).setInputFiles(Paths.get("src/test/resources/Files/Drug License.webp"));
-        page.locator("input[type='file']").nth(2).setInputFiles(Paths.get("src/test/resources/Files/GST Certificate.webp"));
-        page.locator("input[type='file']").nth(3).setInputFiles(Paths.get("src/test/resources/Files/Owner ID.webp"));
-    }
-
-    // Submit Form
-    public void submit() {
-        page.locator("//button[@type='submit']").click();
-        page.waitForLoadState();
-    }
-
-    // Search Pharmacy
     public void searchPharmacy(String pharmacyName) {
         openPharmacy();
-        page.getByPlaceholder("Search by name...").fill(pharmacyName);
-        page.waitForTimeout(2000);
+        searchInput.fill(pharmacyName);
     }
 
-    // Verify Search Result
+    /**
+     * Creates and submits a new pharmacy with uploaded documents.
+     */
+    public void createPharmacy(PharmacyData data) {
+        openRegisterPharmacyForm();
+        fillForm(data);
+        uploadDocuments();
+        submit();
+    }
+
+    /**
+     * Waits briefly for a pharmacy row matching the given name to appear.
+     */
     public boolean isPharmacyDisplayed(String pharmacyName) {
-        return page.locator("//tr[contains(.,'" + pharmacyName + "')]").isVisible();
-    }
-
-    // View Pharmacy
-    public void viewPharmacy(String pharmacyName) {
-        openPharmacy();
-        searchPharmacy(pharmacyName);
-        page.locator("//tr[contains(.,'" + pharmacyName + "')]//button[@title='View & Verify Documents']")
-                .click();
-        page.waitForLoadState();
-        System.out.println("✅ Pharmacy View Opened");
-    }
-
-    // Edit Pharmacy
-    public void editPharmacy(String pharmacyName) {
-        openPharmacy();
-        searchPharmacy(pharmacyName);
-        page.waitForLoadState();
-        page.locator("//button[@title='Edit']").first().click();
-        page.getByPlaceholder("Apollo Pharmacy").fill("Test1 Pharmacy ");
-        page.locator("//label[contains(text(),'City')]/following::input[1]").fill("Madurai");
-        page.locator("//button[@type='submit']").click();
-        page.waitForTimeout(3000);
-    }
-
-    // Delete Pharmacy
-    public void deletePharmacy(String pharmacyName) {
-        openPharmacy();
-        searchPharmacy(pharmacyName);
-        page.locator("//tr[contains(.,'" + pharmacyName + "')]//button[@title='Delete']").click();
-        page.getByRole(AriaRole.BUTTON,
-                new Page.GetByRoleOptions().setName("Delete")).click();
-        page.waitForTimeout(2000);
-        System.out.println("✅ Pharmacy Deleted");
-    }
-
-    // Change Status
-    public void changePharmacyStatus(String pharmacyName) {
-        openPharmacy();
-        searchPharmacy(pharmacyName);
-        page.waitForTimeout(2000);
-        if (page.locator("//tr[td[contains(text(),'" + pharmacyName + "')]]").count() > 0) {
-            page.locator("//tr[td[contains(text(),'" + pharmacyName + "')]]//button[@title='Deactivate Pharmacy']")
-                    .click();
-            page.waitForLoadState();
-            System.out.println("✅ Pharmacy Status Changed Successfully");
-        } else {
-            System.out.println("❌ Pharmacy Not Found");
+        try {
+            getPharmacyRow(pharmacyName).waitFor(new Locator.WaitForOptions().setTimeout(5000));
+            return true;
+        } catch (TimeoutError e) {
+            return false;
         }
     }
 
-    // Update Login Credentials
-    public void updateLoginCredentials(String pharmacyName) {
-        openPharmacy();
-        searchPharmacy(pharmacyName);
-        page.locator("//tr[contains(.,'" + pharmacyName + "')]//button[@title='Update Login Credentials']")
-                .click();
-        page.waitForLoadState();
-        page.getByPlaceholder("••••••••").fill("Pharmacy@123");
-        page.getByRole(AriaRole.BUTTON,
-                new Page.GetByRoleOptions().setName("Update Credentials")).click();
-        System.out.println("✅ Pharmacy Login Credentials Updated");
+    // ---------------- Create Pharmacy ----------------
+
+    public void fillForm(PharmacyData data) {
+        page.getByPlaceholder("Apollo Pharmacy").fill(data.getName());
+        page.getByPlaceholder("DL-12345").fill(data.getDrugLicense());
+        page.getByPlaceholder("22AAAAA0000A1Z5").fill(data.getGstNumber());
+        page.getByPlaceholder("John Doe").fill(data.getOwnerName());
+        page.getByPlaceholder("john@pharmacy.com").fill(data.getEmail());
+        page.getByPlaceholder("9876543210").fill(data.getPhone());
+        page.getByPlaceholder("8765432109").fill(data.getAlternatePhone());
+        page.getByPlaceholder("Set custom password").fill(data.getPassword());
+
+        fillFieldByLabel("Street", data.getStreet());
+        fillFieldByLabel("City", data.getCity());
+        fillFieldByLabel("State", data.getState());
+        fillFieldByLabel("Pincode", data.getPincode());
+        fillFieldByLabel("Latitude", data.getLatitude());
+        fillFieldByLabel("Longitude", data.getLongitude());
+        fillFieldByLabel("Opening Time", data.getOpeningTime());
+        fillFieldByLabel("Closing Time", data.getClosingTime());
+        page.getByPlaceholder("10", new Page.GetByPlaceholderOptions().setExact(true)).fill(data.getCommission());
     }
 
-    // Verify Documents
-    public void verifyDocuments(String pharmacyName) {
-        openPharmacy();
-        searchPharmacy(pharmacyName);
-        page.waitForTimeout(2000);
-        page.getByRole(AriaRole.BUTTON,
-                new Page.GetByRoleOptions().setName("Verify Docs")
-        ).click();
-        page.waitForLoadState();
-        page.locator("//button[@title='Approve Document']").nth(0).click();
-        page.locator("//button[@title='Approve Document']").nth(1).click();
-        page.locator("//button[@title='Approve Document']").nth(2).click();
+    private void fillFieldByLabel(String labelText, String value) {
+        page.locator("label")
+                .filter(new Locator.FilterOptions().setHasText(labelText))
+                .first()
+                .locator("xpath=following::input[1]")
+                .fill(value);
+    }
 
-        System.out.println("Verify Documents Page Opened");
+    public void uploadDocuments() {
+        Path filesDir = Paths.get("src", "test", "resources", "Files");
+        Locator fileInputs = page.locator("input[type='file']");
+
+        fileInputs.nth(0).setInputFiles(filesDir.resolve("Pharmacy Profile Photo.jpg"));
+        fileInputs.nth(1).setInputFiles(filesDir.resolve("Drug License.webp"));
+        fileInputs.nth(2).setInputFiles(filesDir.resolve("GST Certificate.webp"));
+        fileInputs.nth(3).setInputFiles(filesDir.resolve("Owner ID.webp"));
+    }
+
+    public void submit() {
+        submitButton.click();
+
+        // Successful registration opens a "Pharmacy Created!" credentials modal over the backdrop
+        Locator createdModal = page.locator("div.fixed.inset-0")
+                .filter(new Locator.FilterOptions().setHasText("Pharmacy Created!"));
+        createdModal.waitFor();
+        createdModal.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Close").setExact(true))
+                .click();
+
+        // Wait until all modal overlays have closed
+        page.waitForFunction("() => document.querySelectorAll('div.fixed.inset-0').length === 0");
+    }
+
+    // ---------------- Row Actions (View / Edit / Delete / Status / Credentials / Docs) ----------------
+
+    public void viewPharmacy(String pharmacyName) {
+        searchPharmacy(pharmacyName);
+        Locator row = getPharmacyRow(pharmacyName);
+        row.waitFor();
+        row.locator("button[title='View & Verify Documents']").click();
+        page.waitForLoadState();
+    }
+
+    public void editPharmacy(String currentName, String newName, String newCity) {
+        searchPharmacy(currentName);
+        Locator row = getPharmacyRow(currentName);
+        row.waitFor();
+
+        // Click the Edit button inside the matched pharmacy's row
+        row.locator("button[title='Edit']").click();
+
+        page.getByPlaceholder("Apollo Pharmacy").fill(newName);
+        fillFieldByLabel("City", newCity);
+        submitButton.click();
+        page.locator("div.fixed.inset-0").waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
+        page.waitForLoadState();
+    }
+
+    public void deletePharmacy(String pharmacyName) {
+        searchPharmacy(pharmacyName);
+        Locator row = getPharmacyRow(pharmacyName);
+        row.waitFor();
+
+        boolean[] dialogAccepted = {false};
+        Consumer<Dialog> dialogHandler = dialog -> {
+            dialogAccepted[0] = true;
+            dialog.accept();
+        };
+
+        page.onDialog(dialogHandler);
+        try {
+            row.locator("button[title='Delete']").click();
+        } finally {
+            page.offDialog(dialogHandler);
+        }
+
+        if (!dialogAccepted[0]) {
+            Locator modal = page.locator("div.fixed.inset-0");
+            try {
+                modal.first().waitFor(new Locator.WaitForOptions().setTimeout(2000));
+                modal.first()
+                        .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Delete"))
+                        .click();
+            } catch (TimeoutError ignored) {
+                // No confirmation modal opened; row removal will be checked below
+            }
+        }
+
+        // Wait until the deleted row disappears from the table
+        row.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
+    }
+
+    /**
+     * Best-effort cleanup helper for tests; deletes the pharmacy if it exists.
+     */
+    public void deletePharmacyIfPresent(String pharmacyName) {
+        try {
+            closeOpenModalIfPresent();
+            Locator modal = page.locator("div.fixed.inset-0");
+            if (modal.count() > 0 && modal.first().isVisible()) {
+                return;
+            }
+            searchPharmacy(pharmacyName);
+            if (isPharmacyDisplayed(pharmacyName)) {
+                deletePharmacy(pharmacyName);
+            }
+        } catch (RuntimeException e) {
+            System.err.println("Cleanup skipped for '" + pharmacyName + "': " + e.getMessage());
+        }
+    }
+
+    public boolean changePharmacyStatus(String pharmacyName) {
+        searchPharmacy(pharmacyName);
+        if (!isPharmacyDisplayed(pharmacyName)) {
+            throw new AssertionError("Pharmacy not found: " + pharmacyName);
+        }
+
+        Locator row = getPharmacyRow(pharmacyName);
+        Locator deactivateButton = row.locator("button[title='Deactivate Pharmacy']");
+        deactivateButton.waitFor();
+        deactivateButton.click();
+        deactivateButton.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
+        return !deactivateButton.isVisible();
+    }
+
+    public boolean updateLoginCredentials(String pharmacyName, String newPassword) {
+        searchPharmacy(pharmacyName);
+        Locator row = getPharmacyRow(pharmacyName);
+        row.waitFor();
+
+        row.locator("button[title='Update Login Credentials']").click();
+        page.getByPlaceholder("••••••••").fill(newPassword);
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Update Credentials")).click();
+
+        Locator modal = page.locator("div.fixed.inset-0");
+        modal.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
+        return modal.count() == 0;
+    }
+
+    public int verifyDocuments(String pharmacyName) {
+        searchPharmacy(pharmacyName);
+        Locator row = getPharmacyRow(pharmacyName);
+        row.waitFor();
+
+        row.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Verify Docs")).click();
+
+        Locator pendingApproveButtons = page.locator("button[title='Approve Document']:not(:disabled)");
+        pendingApproveButtons.first().waitFor();
+
+        int approvedCount = 0;
+        while (pendingApproveButtons.count() > 0 && approvedCount < 20) {
+            int remainingBeforeClick = pendingApproveButtons.count();
+            pendingApproveButtons.first().click();
+            page.waitForFunction(
+                    "prevCount => document.querySelectorAll(\"button[title='Approve Document']:not(:disabled)\").length < prevCount",
+                    remainingBeforeClick
+            );
+            approvedCount++;
+        }
+
+        Locator approveOnboardingButton = page.getByRole(
+                AriaRole.BUTTON,
+                new Page.GetByRoleOptions().setName("Approve Onboarding")
+        );
+        approveOnboardingButton.click();
+        page.locator("div.fixed.inset-0").waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
+        return approvedCount;
+    }
+
+    /**
+     * Closes an open modal overlay if one is visible.
+     */
+    public void closeOpenModalIfPresent() {
+        Locator modal = page.locator("div.fixed.inset-0");
+        if (modal.count() == 0 || !modal.first().isVisible()) {
+            return;
+        }
+        Locator closeButton = modal.first().getByRole(
+                AriaRole.BUTTON,
+                new Locator.GetByRoleOptions().setName("Close")
+        );
+        if (closeButton.count() > 0 && closeButton.first().isVisible()) {
+            closeButton.first().click();
+        } else {
+            page.keyboard().press("Escape");
+        }
+        try {
+            modal.first().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED).setTimeout(3000));
+        } catch (TimeoutError ignored) {
+            // Leave state unchanged if modal uses a different dismiss control
+        }
     }
 }

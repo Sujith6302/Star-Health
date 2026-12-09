@@ -1,40 +1,56 @@
 package org.healthcare.pages;
 
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.AriaRole;
 import org.healthcare.utils.ConfigReader;
+
+import java.util.Objects;
 
 public class LoginPage {
 
-    private Page page;
+    private final Page page;
+    private final Locator emailInput;
+    private final Locator passwordInput;
+    private final Locator loginButton;
 
-    public LoginPage(Page page){
-        this.page = page;
+    public LoginPage(Page page) {
+        this.page = Objects.requireNonNull(page, "Page must not be null");
+        this.emailInput = page.locator("input[type='email']");
+        this.passwordInput = page.locator("input[type='password']");
+        this.loginButton = page.locator("button[type='submit']");
     }
 
-    public void enterEmail(){
-        page.locator("input[type='email']")
-                .waitFor();
-
-        page.locator("input[type='email']")
-                .fill(ConfigReader.getUsername());
+    public LoginPage enterEmail(String email) {
+        emailInput.fill(Objects.requireNonNull(email, "Email must not be null"));
+        return this;
     }
 
-    public void enterPassword(){
-        page.locator("input[type='password']")
-                .waitFor();
-
-        page.locator("input[type='password']")
-                .fill(ConfigReader.getPassword());
+    public LoginPage enterPassword(String password) {
+        passwordInput.fill(Objects.requireNonNull(password, "Password must not be null"));
+        return this;
     }
 
-    public void clickLogin(){
-        page.locator("button[type='submit']").click();
+    public void clickLogin() {
+        loginButton.click();
     }
 
-    public void login(){
-        enterEmail();
-        enterPassword();
-        clickLogin();
+    public void login(String email, String password) {
+        enterEmail(email)
+                .enterPassword(password)
+                .clickLogin();
+    }
+
+    public DashboardPage login() {
+        login(ConfigReader.getUsername(), ConfigReader.getPassword());
+        page.waitForURL("**/admin");
+        return new DashboardPage(page);
+    }
+
+    public boolean isDisplayed() {
+        return emailInput.isVisible() && passwordInput.isVisible() && loginButton.isVisible();
+    }
+
+    public boolean isLoginButtonEnabled() {
+        return loginButton.isEnabled();
     }
 }
